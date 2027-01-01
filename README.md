@@ -27,6 +27,12 @@ and Australia comparison is designed for (jurisdiction field everywhere) but not
 > Screening aid, not a legal opinion. Only the Conseil constitutionnel rules on
 > constitutionality. Every finding is a draft until a legal adviser approves it.
 
+## Dated code references (optional)
+
+For one public Assemblée provision, run `npx --no-install tsx scripts/code-references.ts 4` from the project root (Node 22.13+), with a server-side Moulineuse OAuth access token in `MOULINEUSE_TOKEN`. The argument is a provision ID in the bundled public snapshot, not an article number. No user drafts or analysis results are sent. Review the diff in `data/tricoteuses/code-references.json` before rebuilding. No token is needed to serve the site.
+
+Tisseuse (`add_links`) resolves the exact text. `get_legifrance_article` supplies a unique dated code version from DILA. Only an established directive from Légiscope (`view_bill_targets`) on a pinned, matching full article warrants a proposed modification label. Unavailable or partial views leave citations unclassified. This first example covers article 1 of PIONANR5L17B3456 only, not the entire corpus. The panel is separate from the AI evidence pack and hidden on changed texts, dates or fictional versions. Run `npx --no-install tsx --test scripts/code-references.test.ts` offline.
+
 ## Handover documents
 
 - **README.md** (this file): what the project is, how to run, build, test and deploy it.

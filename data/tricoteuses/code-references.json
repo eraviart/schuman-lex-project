@@ -1,0 +1,18 @@
+[
+  {
+    "uid": "PIONANR5L17B3456",
+    "label": "Article 1er",
+    "date": "2026-11-10",
+    "hash": "fb8c38b4375cf216edfd7efb21154004a41056f13843eaf1907ce0438c5b210e",
+    "references": [
+      {
+        "id": "LEGIARTI000006426476",
+        "code": "Code civil",
+        "number": "371-5",
+        "start": "1997-01-01",
+        "text": "L'enfant ne doit pas être séparé de ses frères et soeurs, sauf si cela n'est pas possible ou si son intérêt commande une autre solution. S'il y a lieu, le juge statue sur les relations personnelles entre les frères et soeurs.",
+        "target": false
+      }
+    ]
+  }
+]

@@ -82,9 +82,9 @@ export async function listProvisions(versionId: number) {
 
 export async function getProvision(id: number) {
   return (await db()).get<ProvisionRow & {
-    version_number: number; version_label: string; is_demo: number; document_id: number; collected_at: string; version_source: string | null;
+    version_number: number; version_label: string; effective_date: string | null; is_demo: number; document_id: number; collected_at: string; version_source: string | null;
     doc_title: string; uid: string; doc_url: string | null; document_type: string; memorandum: string | null; dossier_id: number; dossier_title: string | null; latest_version: number;
-  }>(`SELECT p.*, v.version_number, v.label AS version_label, v.is_demo, v.document_id, v.collected_at, v.source_url AS version_source,
+  }>(`SELECT p.*, v.version_number, v.label AS version_label, v.effective_date, v.is_demo, v.document_id, v.collected_at, v.source_url AS version_source,
       d.title AS doc_title, d.uid, d.url AS doc_url, d.document_type, d.memorandum, d.dossier_id, ld.short_title AS dossier_title,
       (SELECT MAX(version_number) FROM document_versions WHERE document_id = v.document_id) AS latest_version
     FROM legal_provisions p JOIN document_versions v ON v.id = p.version_id JOIN legal_documents d ON d.id = v.document_id

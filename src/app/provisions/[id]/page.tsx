@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { sha256 } from "@/lib/db";
+import codeReferences from "../../../../data/tricoteuses/code-references.json";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -29,6 +31,8 @@ async function Provision({ params, searchParams }: PageProps<"/provisions/[id]">
   const p = await getProvision(Number(id));
   if (!p) notFound();
   const user = await currentUser();
+  const references = p.is_demo ? undefined : codeReferences.find(entry =>
+    entry.uid === p.uid && entry.label === p.label && entry.date === p.effective_date && entry.hash === sha256(p.text));
   const all = await listAnalyses(p.id);
   const visible = can.seeDrafts(user.role) ? all : all.filter((a) => a.status === "approved" || a.status === "screened");
   const selectedId = Number(sp.analysis) || visible[0]?.id;
@@ -61,6 +65,20 @@ async function Provision({ params, searchParams }: PageProps<"/provisions/[id]">
             </div>
           </Card>
           </div>
+          {references && <Card>
+            <CardHeader title="Articles de code cités" subtitle={`Droit au ${references.date} · Légifrance (DILA)`} />
+            <div className="space-y-3 px-5 py-4 text-sm">
+              <p>Une citation ne suffit pas à établir une modification. Ces textes ne font pas partie de l’analyse IA.</p>
+              {references.references.map(ref => <details key={ref.id}>
+                <summary className="cursor-pointer font-semibold text-navy-900">
+                  {ref.code} · article {ref.number}{ref.target && " · modification proposée"}
+                </summary>
+                <p className="legal-text my-2">{ref.text}</p>
+                <a className="text-navy-700 underline" href={`https://www.legifrance.gouv.fr/codes/article_lc/${ref.id}`}
+                  target="_blank" rel="noreferrer">Version du {ref.start} sur Légifrance ↗</a>
+              </details>)}
+            </div>
+          </Card>}
           {can.analyse(user.role) && (
             <Card>
               <CardHeader title={visible.length ? "Relancer une analyse" : "Analyser cet article"} subtitle={engine !== "rule-based" ? "Recherche → raisonnement par IA → vérification automatique des citations" : "Mode par règles : raisonnement par IA non configuré"} />

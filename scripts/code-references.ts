@@ -33,9 +33,9 @@ const call: Call = async (name, args) => {
 };
 
 const view = z.object({
-  source: z.object({ documentUid: z.string(), date: z.string(), articleId: z.string(), articleLabel: z.string(), versionId: z.string().min(1) }),
+  source: z.object({ documentUid: z.string(), date: z.string(), articleId: z.string(), articleLabel: z.string(), versionId: z.string().min(1), sourceHash: z.string().regex(/^[0-9a-f]{64}$/) }),
   navigation: z.object({ blocks: z.array(z.object({ segments: z.array(z.object({ text: z.string() })) })),
-    page: z.object({ nextCursor: z.number().nullish() }).optional() }),
+    page: z.object({ complete: z.literal(true), start: z.literal(0), nextCursor: z.number().nullish() }) }),
 });
 const normalize = (text: string) => text.replace(/\s+/g, " ").trim();
 
@@ -48,9 +48,12 @@ async function targets(p: Provision, invoke: Call) {
   if (source.documentUid !== p.uid || source.date !== p.date || source.articleLabel !== p.label ||
       navigation.page?.nextCursor != null || (text !== normalize(p.text) && text !== normalize(`${p.label} ${p.text}`))) return [];
   const result = await invoke("view_bill_targets", { ...args, articleId: source.articleId, versionId: source.versionId, indexedOnly: true });
-  return z.object({ source: z.object({ versionId: z.literal(source.versionId), articleId: z.literal(source.articleId),
-    documentUid: z.literal(p.uid), date: z.literal(p.date) }), targets: z.array(z.object({ id: z.string(), directives: z.array(z.number()) })) })
-    .parse(result).targets.filter(t => t.directives.length).map(t => t.id);
+  const { targets } = z.object({ source: z.object({ versionId: z.literal(source.versionId), articleId: z.literal(source.articleId),
+    sourceHash: z.literal(source.sourceHash), articleLabel: z.literal(p.label), documentUid: z.literal(p.uid), date: z.literal(p.date) }),
+    targets: z.array(z.object({ id: z.string(), type: z.string(), directives: z.array(z.number().int().positive()) })) }).parse(result);
+  return targets.filter(t => t.type === "article" && t.directives.length).map(t => ({ id: t.id, evidence: {
+    versionId: source.versionId, articleId: source.articleId, sourceHash: source.sourceHash, directives: t.directives,
+  } }));
 }
 
 export async function resolveReferences(p: Provision, invoke: Call) {
@@ -64,7 +67,7 @@ export async function resolveReferences(p: Provision, invoke: Call) {
       ? projection.targetIds.filter(id => /^LEGIARTI\d+$/.test(id)) : []));
   const modified = await targets(p, invoke).catch(() => {
     console.warn("Légiscope unavailable: showing citations only");
-    return [] as string[];
+    return [];
   });
   const references = [];
   for (const id of ids) {
@@ -75,7 +78,8 @@ export async function resolveReferences(p: Provision, invoke: Call) {
     const v = versions[0];
     if (texte.nature !== "CODE" || versions.length !== 1 || v.id !== id || !v.contenu.trim() ||
         v.date_debut > date || (v.date_fin && date >= v.date_fin)) continue;
-    references.push({ id, code: texte.titre, number: v.num, start: v.date_debut, text: v.contenu.trim(), target: modified.includes(id) });
+    const evidence = modified.find(t => t.id === id)?.evidence;
+    references.push({ id, code: texte.titre, number: v.num, start: v.date_debut, text: v.contenu.trim(), target: !!evidence, ...(evidence && { evidence }) });
   }
   return { uid, label, date, hash: createHash("sha256").update(text).digest("hex"), references };
 }

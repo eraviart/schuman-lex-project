@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "./db";
+import { isPublicDemo } from "./mode";
 import type { Retrieval } from "./retrieval";
 import type { SourcePack } from "./analysis/pack";
 
@@ -195,7 +196,10 @@ export type EuAnalysisRow = {
 
 /** Stored EU frame analysis (EUR-Lex) of a dossier, latest run first. */
 export async function listEuAnalyses(dossierId: number): Promise<EuAnalysisRow[]> {
-  return (await db()).all<EuAnalysisRow>(
+  const database = await db();
+  // The bundled read-only demo snapshot predates EU frame analyses.
+  if (isPublicDemo() && !await database.get("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'eu_analyses'")) return [];
+  return database.all<EuAnalysisRow>(
     "SELECT id, celex, instrument_title, relation, classification, summary, reasoning, evidence, verified, limitations, created_at FROM eu_analyses WHERE dossier_id = ? ORDER BY id DESC", dossierId);
 }
 

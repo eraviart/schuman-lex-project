@@ -107,8 +107,7 @@ function LegislativeSteps({ record, lang = "fr" }: { record: TricoteusesRecord |
         </details>
       )}
       <p className="mt-3 text-xs text-slate-500">
-        Source : API Parlement de Tricoteuses (Etalab 2.0), consulté le {formatDate(record.fetched_at)} ·{" "}
-        <a className="underline" href={record.dossier_url} target="_blank" rel="noreferrer">dossier sur Tricoteuses ↗</a>
+        Source : API Parlement de Tricoteuses (Etalab 2.0), consulté le {formatDate(record.fetched_at)}
       </p>
     </div>
   );
@@ -148,6 +147,13 @@ async function Dossier({ params, searchParams }: PageProps<"/dossiers/[id]">) {
           <ButtonLink href={`/reports/${dossier.id}`} variant="primary">{t(lang, "Constitutional report")}</ButtonLink>
         </>}>
         <p className="first-letter:uppercase">{dossier.title}</p>
+        {/^DLR5L\d+N\d+$/.test(dossier.dossier_ref) && (
+          <a className="text-sm text-navy-700 underline underline-offset-2 hover:text-navy-900"
+            href={`https://www.tricoteuses.fr/assemblee/dossiers_legislatifs/${dossier.dossier_ref}`}
+            target="_blank" rel="noreferrer">
+            {t(lang, "View the legislative dossier on Tricoteuses")} ↗
+          </a>
+        )}
         <p className="mt-1 text-xs text-slate-500">{t(lang, "Dossier")} {dossier.dossier_ref}{dossier.legislature ? ` · ${dossier.legislature}e législature` : ""} · {dossier.chamber ?? "Assemblée nationale"}</p>
       </PageHeader>
 

@@ -33,7 +33,7 @@ const call: Call = async (name, args) => {
 };
 
 const view = z.object({
-  source: z.object({ documentUid: z.string(), date: z.string(), versionId: z.string().optional(), sourceHash: z.string().optional() }),
+  source: z.object({ documentUid: z.string(), date: z.string(), articleId: z.string(), articleLabel: z.string(), versionId: z.string().min(1) }),
   navigation: z.object({ blocks: z.array(z.object({ segments: z.array(z.object({ text: z.string() })) })),
     page: z.object({ nextCursor: z.number().nullish() }).optional() }),
 });
@@ -42,13 +42,14 @@ const normalize = (text: string) => text.replace(/\s+/g, " ").trim();
 // Only a directive on the same verified version establishes a proposed modification.
 async function targets(p: Provision, invoke: Call) {
   const args = { chambre: "assemblee", documentUid: p.uid, article: p.label, date: p.date };
-  const { source, navigation } = view.parse(await invoke("view_bill_references", args));
-  const text = navigation.blocks.map(b => b.segments.map(s => s.text).join("")).join(" ");
-  if (source.documentUid !== p.uid || source.date !== p.date || navigation.page?.nextCursor != null ||
-      normalize(text) !== normalize(p.text) || !(source.versionId || source.sourceHash)) return [];
-  const pin = source.versionId ? { versionId: source.versionId } : { sourceHash: source.sourceHash };
-  const result = await invoke("view_bill_targets", { ...args, ...pin });
-  return z.object({ targets: z.array(z.object({ id: z.string(), directives: z.array(z.number()) })) })
+  const { source, navigation } = view.parse(await invoke("view_bill_article", args));
+  const text = normalize(navigation.blocks.map(b => b.segments.map(s => s.text).join("")).join(" "));
+  // Légiscope may include the exact heading that Schuman Lex stores separately.
+  if (source.documentUid !== p.uid || source.date !== p.date || source.articleLabel !== p.label ||
+      navigation.page?.nextCursor != null || (text !== normalize(p.text) && text !== normalize(`${p.label} ${p.text}`))) return [];
+  const result = await invoke("view_bill_targets", { ...args, articleId: source.articleId, versionId: source.versionId, indexedOnly: true });
+  return z.object({ source: z.object({ versionId: z.literal(source.versionId), articleId: z.literal(source.articleId),
+    documentUid: z.literal(p.uid), date: z.literal(p.date) }), targets: z.array(z.object({ id: z.string(), directives: z.array(z.number()) })) })
     .parse(result).targets.filter(t => t.directives.length).map(t => t.id);
 }
 
